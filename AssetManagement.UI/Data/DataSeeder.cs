@@ -29,8 +29,8 @@ namespace AssetManagement.UI.Data
                 if (!context.Assets.Any())
                 {
                     context.Assets.AddRange(
-                         new Asset { AssetName = "Dev Laptop", AssetType = "Laptop", MakeModel = "Dell XPS 15", SerialNumber = "SN12345", Status = "Available", Condition = "New", PurchaseDate = DateTime.Now.AddYears(-1), WarrantyExpiryDate = DateTime.Now.AddYears(2), Specifications = "16GB RAM, 512GB SSD" },
-                         new Asset { AssetName = "Marketing Monitor", AssetType = "Monitor", MakeModel = "LG UltraWide", SerialNumber = "SN67890", Status = "Available", Condition = "Good", PurchaseDate = DateTime.Now.AddYears(-2), WarrantyExpiryDate = DateTime.Now.AddYears(1), Specifications = "34-inch QHD" }
+                         new Asset { AssetName = "Dev Laptop", AssetType = "Laptop", MakeModel = "Dell XPS 15", SerialNumber = "SN12345", Status = "Available", Condition = "New", PurchaseDate = DateTime.UtcNow.AddYears(-1), WarrantyExpiryDate = DateTime.UtcNow.AddYears(2), Specifications = "16GB RAM, 512GB SSD" },
+                         new Asset { AssetName = "Marketing Monitor", AssetType = "Monitor", MakeModel = "LG UltraWide", SerialNumber = "SN67890", Status = "Available", Condition = "Good", PurchaseDate = DateTime.UtcNow.AddYears(-2), WarrantyExpiryDate = DateTime.UtcNow.AddYears(1), Specifications = "34-inch QHD" }
                     );
                     context.SaveChanges();
                 }

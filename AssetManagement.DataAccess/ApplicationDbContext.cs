@@ -22,10 +22,24 @@ namespace AssetManagement.DataAccess
             base.OnModelCreating(modelBuilder); 
             //default Implementation: Set Relationship , check valdiation (Required), Set PK ,config Column name + Datatype
 
-            // Configure unique constraint for SerialNumber on Asset 
+            // Configure unique constraint for SerialNumber on Asset
             modelBuilder.Entity<Asset>()
                 .HasIndex(a => a.SerialNumber)
                 .IsUnique();
+
+            // SQL Server's datetime2 (used before the switch to PostgreSQL) carries no timezone
+            // concept. Map DateTime columns the same way here ("timestamp without time zone"),
+            // so Postgres doesn't reject values whose Kind isn't exactly Utc.
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                foreach (var property in entityType.GetProperties())
+                {
+                    if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+                    {
+                        property.SetColumnType("timestamp without time zone");
+                    }
+                }
+            }
         }
     }
 }

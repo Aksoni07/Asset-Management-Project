@@ -92,8 +92,8 @@
 @code {
     private Asset asset = new Asset()
     {
-        PurchaseDate = DateTime.Now,
-        WarrantyExpiryDate = DateTime.Now.AddYears(1),
+        PurchaseDate = DateTime.UtcNow,
+        WarrantyExpiryDate = DateTime.UtcNow.AddYears(1),
         Condition = "New",
         Status = "Available"
     };

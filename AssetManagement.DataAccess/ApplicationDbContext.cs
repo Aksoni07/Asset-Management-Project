@@ -1,5 +1,6 @@
 using AssetManagement.Core.Entities; // import the shape of our Entities to Map them into Db schema
 using Microsoft.EntityFrameworkCore; //import lib to support classes: DbContext, DbSet, and ModelBuilder
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace AssetManagement.DataAccess
 {
@@ -28,15 +29,31 @@ namespace AssetManagement.DataAccess
                 .IsUnique();
 
             // SQL Server's datetime2 (used before the switch to PostgreSQL) carries no timezone
-            // concept. Map DateTime columns the same way here ("timestamp without time zone"),
-            // so Postgres doesn't reject values whose Kind isn't exactly Utc.
+            // concept. Map DateTime columns the same way here ("timestamp without time zone").
+            // Npgsql is strict about DateTime.Kind matching the column type (requires exactly
+            // Unspecified for this column type), so every DateTime is normalized to Unspecified
+            // on the way in/out regardless of whether the C# side used .Now, .UtcNow, or a
+            // Blazor-bound value - this closes the whole class of Kind-mismatch errors for good.
+            var dateTimeConverter = new ValueConverter<DateTime, DateTime>(
+                v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified),
+                v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified));
+            var nullableDateTimeConverter = new ValueConverter<DateTime?, DateTime?>(
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Unspecified) : v,
+                v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Unspecified) : v);
+
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {
                 foreach (var property in entityType.GetProperties())
                 {
-                    if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+                    if (property.ClrType == typeof(DateTime))
                     {
                         property.SetColumnType("timestamp without time zone");
+                        property.SetValueConverter(dateTimeConverter);
+                    }
+                    else if (property.ClrType == typeof(DateTime?))
+                    {
+                        property.SetColumnType("timestamp without time zone");
+                        property.SetValueConverter(nullableDateTimeConverter);
                     }
                 }
             }

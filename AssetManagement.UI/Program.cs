@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using AssetManagement.UI.Auth;
 using AssetManagement.UI.Services;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args); // Web server setup, Load config from appsetting
 
@@ -24,6 +25,12 @@ builder.Services.AddAuthorizationCore();
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+// Persist Data Protection keys (used to encrypt the login session) in the database instead of
+// the container's local disk, so a login survives a container restart/redeploy (e.g. Render's
+// free tier spinning the instance down after 15 min idle) instead of forcing a re-login.
+builder.Services.AddDataProtection()
+    .PersistKeysToDbContext<ApplicationDbContext>();
 
 // Render (and most PaaS hosts) tell the app which port to bind via $PORT
 var port = Environment.GetEnvironmentVariable("PORT");

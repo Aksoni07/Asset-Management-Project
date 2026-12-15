@@ -1,10 +1,11 @@
 using AssetManagement.Core.Entities; // import the shape of our Entities to Map them into Db schema
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore; //import lib to support classes: DbContext, DbSet, and ModelBuilder
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace AssetManagement.DataAccess
 {
-    public class ApplicationDbContext : DbContext // Inheriting the build in functionalities of DbContext class in our own class
+    public class ApplicationDbContext : DbContext, IDataProtectionKeyContext // Inheriting the build in functionalities of DbContext class in our own class
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
@@ -17,6 +18,12 @@ namespace AssetManagement.DataAccess
         public DbSet<Employee> Employees { get; set; }
         public DbSet<Asset> Assets { get; set; }
         public DbSet<AssetAssignmentHistory> AssetAssignmentHistories { get; set; }
+
+        // Backs ASP.NET Core's Data Protection key ring with the database instead of the
+        // container's local disk - the container filesystem is wiped on every restart/redeploy
+        // (Render's free tier spins the container down after 15 min idle), which would otherwise
+        // make every previously-issued login session unreadable and force a re-login.
+        public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder) //InBuild Method: OnModelCreating Overrided: define database rules
         {

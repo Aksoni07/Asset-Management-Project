@@ -3,53 +3,53 @@
 using Dapper; // high-performance queries: No Overhead--> can run direct SQL quiries: QueryAsync, ExecuteScalarAsync
 using Microsoft.Extensions.Configuration; // access : appsettings.json -> Db Connection string
 using System.Data;// provide db connection interface: IDbConnection
-using Microsoft.Data.SqlClient;// provide SqlConnection class: for connecting to a Microsoft SQL Server DB
+using Npgsql;// provide NpgsqlConnection class: for connecting to a PostgreSQL DB
 
 namespace AssetManagement.BusinessLogic.Services
 {
     public class DashboardService : IDashboardService
     {
-        private readonly IDbConnection _db; // hold actual connection to database : SQLConnection
+        private readonly IDbConnection _db; // hold actual connection to database : NpgsqlConnection
 
         public DashboardService(IConfiguration configuration)
         {
-            _db = new SqlConnection(configuration.GetConnectionString("DefaultConnection"));
+            _db = new NpgsqlConnection(configuration.GetConnectionString("DefaultConnection"));
             //read db Connection String from 'appsettings.json'
         }
 
         public async Task<int> GetTotalAssetCountAsync()
         {
-            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Assets");
+            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM \"Assets\"");
         }
 
         public async Task<int> GetAssignedAssetCountAsync()
         {
-            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Assets WHERE Status = 'Assigned'");
+            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM \"Assets\" WHERE \"Status\" = 'Assigned'");
         }
 
         public async Task<int> GetAvailableAssetsAsync()
         {
-            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Assets WHERE Status = 'Available'");
+            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM \"Assets\" WHERE \"Status\" = 'Available'");
         }
 
         public async Task<int> GetRetiredAssetCountAsync()
         {
-            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Assets WHERE Status = 'Retired'");
+            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM \"Assets\" WHERE \"Status\" = 'Retired'");
         }
 
         public async Task<int> GetUnderRepairAssetCountAsync()
         {
-            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Assets WHERE Status = 'Under Repair'");
+            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM \"Assets\" WHERE \"Status\" = 'Under Repair'");
         }
          public async Task<int> GetSpareAssetCountAsync()
         {
-            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Assets WHERE IsSpare = 1");
+            return await _db.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM \"Assets\" WHERE \"IsSpare\" = true");
         }
 
         public async Task<Dictionary<string, int>> GetAssetCountByTypeAsync()
         {
             var queryResult = await _db.QueryAsync<AssetTypeCount>(
-                "SELECT AssetType, COUNT(*) as Count FROM Assets GROUP BY AssetType"
+                "SELECT \"AssetType\", COUNT(*) as \"Count\" FROM \"Assets\" GROUP BY \"AssetType\""
             );// QueryAsync: return multiple rows and columns
             return queryResult.ToDictionary(r => r.AssetType, r => r.Count);
             // queryResult holds list of AssetTypeCount (List to Dict)

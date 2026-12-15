@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using AssetManagement.UI.Data;
 using Microsoft.AspNetCore.Components.Authorization;
 using AssetManagement.UI.Auth;
-using AssetManagement.UI.Services; 
+using AssetManagement.UI.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args); // Web server setup, Load config from appsetting
 
@@ -22,7 +23,14 @@ builder.Services.AddAuthorizationCore();
 // 1. Configure DBContext
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseNpgsql(connectionString));
+
+// Render (and most PaaS hosts) tell the app which port to bind via $PORT
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrEmpty(port))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
 
 // 2. Register Repositories and Services
 builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
@@ -34,6 +42,13 @@ builder.Services.AddScoped<CsvExportService>();
 
 //MiddleWare Pipeline
 var app = builder.Build(); // creates the actual web application object
+
+// Render sits in front of the app as a reverse proxy and terminates HTTPS itself;
+// without this, the app sees plain HTTP and UseHttpsRedirection() below would redirect-loop.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 
 // Configure the HTTP request pipeline : howv errors are handled in a production
 if (!app.Environment.IsDevelopment())

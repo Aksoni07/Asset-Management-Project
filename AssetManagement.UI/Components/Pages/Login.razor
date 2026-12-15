@@ -11,46 +11,73 @@
 
 <PageTitle>Login</PageTitle>
 
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-4">
-            <div class="card mt-5">
-                <div class="card-header">
-                    <h4>Asset Management Login</h4>
-                </div>
-                <div class="card-body">
-                    @if (!string.IsNullOrEmpty(errorMessage))
-                    {
-                        <div class="alert alert-danger">@errorMessage</div>
-                    }
-                    <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
-                        <DataAnnotationsValidator />
-                        <div class="mb-3">
-                            <label>Username</label>
-                            <InputText class="form-control" @bind-Value="loginModel.Username" />
-
-                            <ValidationMessage For="() => loginModel.Username" />
-
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label>Password</label>
-                            <div class="input-group">
-                                <InputText type="@(isPasswordVisible ? "text" : "password")" class="form-control" @bind-Value="loginModel.Password" />
-                                <button class="btn btn-outline-secondary" type="button" @onclick="TogglePasswordVisibility">
-                                    <span class="bi @(isPasswordVisible ? "bi-eye-slash-fill" : "bi-eye-fill")" aria-hidden="true"></span>
-                                </button>
-                            </div>
-
-                            <ValidationMessage For="() => loginModel.Password" />
-
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">Log In</button>
-
-                    </EditForm>
-                </div>
+<div class="login-page">
+    <div class="login-visual">
+        <div class="login-visual-glow"></div>
+        <div class="login-visual-content">
+            <div class="brand">
+                <span class="brand-icon"><i class="bi bi-boxes"></i></span>
+                <span class="brand-name">Asset Manager</span>
             </div>
+            <h1>Every asset, tracked and accounted for.</h1>
+            <p class="tagline">Sign in to assign, return and audit company assets across your whole organization — all from one dashboard.</p>
+            <ul class="feature-list">
+                <li><i class="bi bi-check-circle-fill"></i> Real-time asset &amp; employee records</li>
+                <li><i class="bi bi-check-circle-fill"></i> Instant assignment history</li>
+                <li><i class="bi bi-check-circle-fill"></i> Warranty expiry alerts</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="login-form-panel">
+        <div class="login-card">
+            <div class="login-card-header">
+                <div class="login-icon"><i class="bi bi-shield-lock-fill"></i></div>
+                <h2>Welcome back</h2>
+                <p>Sign in to continue to your dashboard</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert-error">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>@errorMessage</span>
+                </div>
+            }
+
+            <EditForm Model="@loginModel" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+
+                <div class="input-field">
+                    <InputText id="username" placeholder=" " autocomplete="username" autofocus @bind-Value="loginModel.Username" />
+                    <i class="bi bi-person input-icon"></i>
+                    <label for="username">Username</label>
+                    <ValidationMessage For="() => loginModel.Username" />
+                </div>
+
+                <div class="input-field">
+                    <InputText id="password" type="@(isPasswordVisible ? "text" : "password")" placeholder=" " autocomplete="current-password" @bind-Value="loginModel.Password" />
+                    <i class="bi bi-lock input-icon"></i>
+                    <label for="password">Password</label>
+                    <button class="toggle-password" type="button" tabindex="-1" @onclick="TogglePasswordVisibility">
+                        <i class="bi @(isPasswordVisible ? "bi-eye-slash-fill" : "bi-eye-fill")" aria-hidden="true"></i>
+                    </button>
+                    <ValidationMessage For="() => loginModel.Password" />
+                </div>
+
+                <button type="submit" class="login-btn" disabled="@isSubmitting">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner"></span>
+                        <span>Signing in…</span>
+                    }
+                    else
+                    {
+                        <span>Log In</span>
+                        <i class="bi bi-arrow-right"></i>
+                    }
+                </button>
+            </EditForm>
         </div>
     </div>
 </div>
@@ -59,9 +86,13 @@
     private LoginModel loginModel = new(); // to store data submitted from user
     private string errorMessage = string.Empty;
     private bool isPasswordVisible = false;
+    private bool isSubmitting = false;
 
     private async Task HandleLogin()
     {
+        isSubmitting = true;
+        errorMessage = string.Empty;
+
         var adminUser = Configuration.GetSection("AdminCredentials")["Username"];
         var adminPass = Configuration.GetSection("AdminCredentials")["Password"];
 
@@ -79,6 +110,7 @@
         else
         {
             errorMessage = "Invalid username or password.";
+            isSubmitting = false;
         }
     }
 

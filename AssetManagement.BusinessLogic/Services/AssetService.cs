@@ -119,9 +119,10 @@ namespace AssetManagement.BusinessLogic.Services
 
         public async Task<IEnumerable<Asset>> GetAssetsNearingWarrantyExpiryAsync(int days)
         {
-            var expiryThreshold = DateTime.UtcNow.AddDays(days);
+            var now = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+            var expiryThreshold = now.AddDays(days);
             return await _context.Assets // Search of on Asset Table
-                .Where(a => a.WarrantyExpiryDate <= expiryThreshold && a.WarrantyExpiryDate >= DateTime.UtcNow)
+                .Where(a => a.WarrantyExpiryDate <= expiryThreshold && a.WarrantyExpiryDate >= now)
                 .OrderBy(a => a.WarrantyExpiryDate)
                 .ToListAsync();
         }
